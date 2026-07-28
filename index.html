@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Mantenimiento — Café Barista</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#fff;--sf:#f8f9fb;--sf2:#eef0f6;--sf3:#e5e8f0;
+  --border:#dde1ed;--border2:#c8cee0;
+  --tx:#0d1526;--tx2:#3a4466;--tx3:#7a85a8;
+  --accent:#1a5fd4;--acc-l:#e8f0fd;
+  --c1:#dc2626;--c1-l:#fee2e2;
+  --c2:#ea580c;--c2-l:#ffedd5;
+  --mp:#d97706;--mp-l:#fef3c7;
+  --normal:#2563eb;--normal-l:#dbeafe;
+  --bajo:#16a34a;--bajo-l:#dcfce7;
+  --gray:#6b7280;--gray-l:#f3f4f6;
+  --green:#059669;--green-l:#d1fae5;
+  --amber:#d97706;--amber-l:#fff3d6;
+  --red:#dc2626;--red-l:#fee2e2;
+  --sh:0 1px 3px rgba(13,21,38,.07);
+  --sh-md:0 4px 20px rgba(13,21,38,.10);
+  --r:10px;--rl:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--sf);color:var(--tx);font-size:14px}
+
+.topbar{background:#fff;border-bottom:1.5px solid var(--border);height:60px;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:var(--sh)}
+.tl{display:flex;align-items:center;gap:13px}
+.tlogo{width:38px;height:38px;background:linear-gradient(135deg,#1a3c6e,#1a5fd4);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tlogo svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.t-title{font-size:16px;font-weight:800;color:var(--tx);letter-spacing:-.025em}
+.t-sub{font-size:11.5px;color:var(--tx3);margin-top:1px}
+.tr{display:flex;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--border)}
+.chip.ok{background:var(--green-l);color:var(--green);border-color:#86efac}
+.chip.loading{background:var(--acc-l);color:var(--accent);border-color:#93c5fd}
+.chip.err{background:var(--red-l);color:var(--red);border-color:#fca5a5}
+.t-date{font-size:11.5px;color:var(--tx3)}
+.btn-reload{padding:7px 14px;border:1.5px solid var(--border2);border-radius:var(--r);background:#fff;font-size:12.5px;cursor:pointer;color:var(--tx2);transition:all .15s}
+.btn-reload:hover{border-color:var(--accent);color:var(--accent)}
+
+.upload-zone{max-width:560px;margin:3rem auto;border:2.5px dashed var(--border2);border-radius:var(--rl);padding:2.5rem 2rem;text-align:center;background:#fff;cursor:pointer;transition:all .2s}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:var(--acc-l)}
+.uz-icon{font-size:44px;margin-bottom:12px}
+.uz-title{font-size:18px;font-weight:700;color:var(--tx);margin-bottom:8px}
+.uz-sub{font-size:13px;color:var(--tx3);line-height:1.6}
+.uz-sub label{color:var(--accent);font-weight:600;cursor:pointer}
+.uz-hint{font-size:11.5px;color:var(--tx3);margin-top:8px}
+.uz-file{font-size:13px;font-weight:600;color:var(--green);margin-top:10px}
+.prog-wrap{height:4px;background:var(--sf2);border-radius:2px;margin-top:14px;display:none;overflow:hidden}
+.prog-wrap.show{display:block}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;width:0;transition:width .3s}
+input[type=file]{display:none}
+
+.main-nav{background:#fff;border-bottom:1px solid var(--border);padding:0 2rem;display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mnav-tab{padding:13px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:500;color:var(--tx3);border-bottom:3px solid transparent;white-space:nowrap;transition:all .15s;display:flex;align-items:center;gap:6px}
+.mnav-tab:hover{color:var(--tx2)}
+.mnav-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.n-pill{font-size:10.5px;padding:2px 7px;border-radius:20px;background:var(--sf2);color:var(--tx3);font-weight:500}
+.mnav-tab.active .n-pill{background:var(--acc-l);color:var(--accent)}
+.mnav-tab.crit-tab{color:var(--tx3)}
+.mnav-tab.crit-tab.active{color:var(--c1);border-bottom-color:var(--c1)}
+.mnav-tab.crit-tab.active .n-pill{background:var(--c1-l);color:var(--c1)}
+
+.page{padding:1.5rem 2rem;max-width:1800px;margin:0 auto}
+
+.meta-bar{background:#fff;border:1px solid var(--border);border-radius:var(--rl);padding:14px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:1.4rem;box-shadow:var(--sh)}
+.meta-item{display:flex;flex-direction:column;gap:2px}
+.meta-lbl{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em}
+.meta-val{font-size:13px;font-weight:600;color:var(--tx)}
+.meta-sep{width:1px;height:28px;background:var(--border);flex-shrink:0}
+
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:1.5rem}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--kc,var(--accent));border-radius:0 0 3px 3px}
+.kpi-icon{font-size:20px;margin-bottom:7px}
+.kpi-val{font-size:28px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.kpi-lbl{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.kpi-sub{font-size:11px;color:var(--tx3);margin-top:3px}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:1.5rem}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--rl);padding:20px;box-shadow:var(--sh)}
+.sec-title{font-size:14px;font-weight:700;color:var(--tx);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.sec-note{font-size:11px;color:var(--tx3);font-weight:400;margin-left:auto}
+.ch-wrap{position:relative;height:230px}
+.ch-wrap-sm{position:relative;height:190px}
+
+.region-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:1.5rem}
+.reg-card{background:#fff;border:1px solid var(--border);border-radius:var(--rl);padding:18px;box-shadow:var(--sh);cursor:pointer;transition:all .15s}
+.reg-card:hover{box-shadow:var(--sh-md);border-color:var(--accent);transform:translateY(-1px)}
+.reg-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.reg-num{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
+.reg-name{font-size:13.5px;font-weight:700;color:var(--tx)}
+.reg-jefe{font-size:11.5px;color:var(--tx3);margin-top:1px}
+.reg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.reg-stat{text-align:center;background:var(--sf);border-radius:6px;padding:7px 4px}
+.reg-stat-val{font-size:17px;font-weight:800;color:var(--tx);line-height:1}
+.reg-stat-lbl{font-size:9.5px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:2px}
+.reg-bar{height:4px;background:var(--sf2);border-radius:2px;overflow:hidden;margin-top:10px}
+.reg-bar-fill{height:100%;border-radius:2px}
+.reg-upd{font-size:10px;color:var(--tx3);margin-top:4px;text-align:right}
+
+.pbadge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.p-c1{background:var(--c1-l);color:var(--c1)}
+.p-c2{background:var(--c2-l);color:var(--c2)}
+.p-mp{background:var(--mp-l);color:var(--mp)}
+.p-normal{background:var(--normal-l);color:var(--normal)}
+.p-bajo{background:var(--bajo-l);color:var(--bajo)}
+.p-sin{background:var(--gray-l);color:var(--gray)}
+
+.filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:1.4rem;background:#fff;border:1px solid var(--border);border-radius:var(--rl);padding:12px 16px;box-shadow:var(--sh)}
+.f-sel{padding:7px 11px;border:1.5px solid var(--border2);border-radius:var(--r);font-size:13px;color:var(--tx2);background:#fff;outline:none;min-width:140px;cursor:pointer}
+.f-sel:focus{border-color:var(--accent)}
+.f-sw{position:relative;flex:1;min-width:180px;max-width:280px}
+.f-sw .si{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--tx3)}
+.f-inp{width:100%;padding:7px 12px 7px 32px;border:1.5px solid var(--border2);border-radius:var(--r);font-size:13px;color:var(--tx2);background:#fff;outline:none}
+.f-inp:focus{border-color:var(--accent)}
+.pf-btns{display:flex;gap:5px;flex-wrap:wrap}
+.pf-btn{padding:5px 11px;border-radius:20px;border:1.5px solid var(--border2);background:#fff;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--tx3);transition:all .15s;white-space:nowrap}
+.pf-btn.on-c1{background:var(--c1-l);color:var(--c1);border-color:var(--c1)}
+.pf-btn.on-c2{background:var(--c2-l);color:var(--c2);border-color:var(--c2)}
+.pf-btn.on-mp{background:var(--mp-l);color:var(--mp);border-color:var(--mp)}
+.pf-btn.on-bajo{background:var(--bajo-l);color:var(--bajo);border-color:var(--bajo)}
+.pf-btn.on-normal{background:var(--normal-l);color:var(--normal);border-color:var(--normal)}
+.f-cnt{font-size:12px;color:var(--tx3);margin-left:auto;white-space:nowrap;font-weight:500}
+.f-clr{padding:7px 13px;border:1.5px solid var(--border2);border-radius:var(--r);font-size:12px;color:var(--tx3);background:#fff;cursor:pointer}
+.f-clr:hover{border-color:var(--red);color:var(--red)}
+
+.pdv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;margin-bottom:1.5rem}
+.pdv-card{background:#fff;border:1.5px solid var(--border);border-radius:var(--rl);padding:15px;cursor:pointer;transition:box-shadow .15s,transform .12s;box-shadow:var(--sh);border-left:4px solid var(--border)}
+.pdv-card:hover{box-shadow:var(--sh-md);transform:translateY(-1px)}
+.pdv-card.crit{border-left-color:var(--c1)}
+.pdv-card.crit2{border-left-color:var(--c2)}
+.pdv-card.mp{border-left-color:var(--mp)}
+.pdv-card.bajo{border-left-color:var(--bajo)}
+.pdv-card.normalp{border-left-color:var(--normal)}
+.pdv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pdv-code{font-size:11.5px;font-weight:700;color:var(--tx3)}
+.pdv-name{font-size:14px;font-weight:700;color:var(--tx);line-height:1.25;margin-top:1px}
+.pdv-meta{font-size:11.5px;color:var(--tx3);margin-top:2px}
+.eq-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.eq-item{background:var(--sf);border-radius:7px;padding:7px 9px}
+.eq-lbl{font-size:9.5px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+.eq-name{font-size:11.5px;font-weight:600;color:var(--tx);margin-top:1px}
+.eq-bar-wrap{display:flex;align-items:center;gap:5px;margin-top:4px}
+.eq-track{flex:1;height:5px;background:var(--sf3);border-radius:3px;overflow:hidden}
+.eq-fill{height:100%;border-radius:3px}
+.eq-pct{font-size:10.5px;font-weight:700;min-width:28px;text-align:right}
+.mant-wrap{margin-bottom:8px}
+.mant-lbl-row{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3);margin-bottom:3px}
+.mant-track{height:6px;background:var(--sf2);border-radius:3px;overflow:hidden}
+.mant-fill{height:100%;border-radius:3px;transition:width .5s}
+.pdv-comment{font-size:11px;color:#9a3412;background:#fff7ed;border-radius:6px;padding:5px 8px;margin:6px 0;line-height:1.45;border-left:3px solid var(--amber)}
+.pdv-footer{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:7px;border-top:1px solid var(--border)}
+.pdv-jefe{font-size:11px;color:var(--tx3)}
+.pdv-fecha{font-size:11px;color:var(--tx3)}
+
+.crit-header{background:linear-gradient(135deg,#991b1b,var(--c1));border-radius:var(--rl);padding:18px 24px;color:#fff;margin-bottom:1.5rem;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ch-icon{font-size:30px}
+.ch-hd{font-size:18px;font-weight:800;color:#fff}
+.ch-sub{font-size:12px;color:rgba(255,255,255,.7);margin-top:2px}
+.ch-badge{background:rgba(255,255,255,.2);border-radius:20px;padding:5px 14px;font-size:13px;font-weight:700;color:#fff;margin-left:auto}
+
+.crit-card{background:#fff;border:2px solid var(--c1);border-radius:var(--rl);padding:18px;margin-bottom:12px;cursor:pointer;transition:all .15s;box-shadow:0 2px 10px rgba(220,38,38,.1)}
+.crit-card:hover{box-shadow:0 4px 20px rgba(220,38,38,.2);transform:translateY(-1px)}
+.c2-card{border-color:var(--c2);box-shadow:0 2px 10px rgba(234,88,12,.08)}
+.c2-card:hover{box-shadow:0 4px 20px rgba(234,88,12,.16)}
+.cc-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.cc-badge{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0}
+.cc-code{font-size:11.5px;font-weight:700;color:var(--tx3)}
+.cc-name{font-size:15px;font-weight:700;color:var(--tx);line-height:1.2;margin-top:1px}
+.cc-sub{font-size:11.5px;color:var(--tx3);margin-top:2px}
+.cc-right{text-align:right;flex-shrink:0;margin-left:auto}
+.cc-reg{font-size:11px;color:var(--tx3);margin-top:4px}
+.cc-eq-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.cc-eq{background:var(--sf);border-radius:7px;padding:8px 10px;text-align:center}
+.cc-eq-lbl{font-size:9px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.04em}
+.cc-eq-val{font-size:14px;font-weight:800;color:var(--tx);margin-top:2px}
+.cc-eq-sub{font-size:10px;color:var(--tx3);margin-top:1px}
+.cc-acc{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.cc-acc-item{background:var(--sf2);border-radius:6px;padding:4px 9px;font-size:11.5px;color:var(--tx2)}
+.cc-obs{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#9a3412;line-height:1.5}
+.cc-obs-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.7;margin-bottom:3px}
+
+.ovl{display:none;position:fixed;inset:0;background:rgba(0,0,0,.22);z-index:300;backdrop-filter:blur(2px)}
+.ovl.open{display:block}
+.drw{position:fixed;top:0;right:-100%;bottom:0;width:min(820px,96vw);background:#fff;box-shadow:var(--sh-md);z-index:301;transition:right .28s cubic-bezier(.25,1,.5,1);display:flex;flex-direction:column;overflow:hidden}
+.drw.open{right:0}
+.dh{padding:1.4rem 1.75rem 1rem;background:linear-gradient(135deg,#1a3c6e,#1a5fd4);color:#fff;flex-shrink:0;position:relative}
+.dh h2{font-size:17px;font-weight:800;color:#fff;padding-right:36px}
+.dh-meta{font-size:12px;color:rgba(255,255,255,.6);margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.dcl{position:absolute;top:1rem;right:1.25rem;background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
+.dcl:hover{background:rgba(255,255,255,.3)}
+.db{flex:1;overflow-y:auto;padding:1.5rem}
+.d-sec{margin-bottom:1.4rem}
+.d-sec-title{font-size:10.5px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d-item{background:var(--sf);border-radius:8px;padding:10px 12px}
+.d-lbl{font-size:9.5px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.d-val{font-size:13px;font-weight:600;color:var(--tx)}
+.d-mbar{height:7px;background:var(--sf2);border-radius:3px;overflow:hidden;margin-top:5px}
+.d-mfill{height:100%;border-radius:3px}
+
+.empty-state{text-align:center;padding:5rem 1rem;color:var(--tx3)}
+.empty-state .ei{font-size:44px;margin-bottom:12px}
+.empty-state h3{font-size:16px;font-weight:700;color:var(--tx);margin-bottom:6px}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr)}.g2,.region-grid{grid-template-columns:1fr}.cc-eq-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.kpi-row{grid-template-columns:repeat(2,1fr)}.page{padding:1rem}.topbar{padding:0 1rem}.pdv-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tl">
+    <div class="tlogo">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+    </div>
+    <div>
+      <div class="t-title">Dashboard Mantenimiento — Café Barista</div>
+      <div class="t-sub">Gerencia de Mantenimiento · Control y seguimiento de equipos</div>
+    </div>
+  </div>
+  <div class="tr">
+    <span class="chip loading" id="chip">⏳ Sin datos</span>
+    <span class="t-date" id="tdate"></span>
+    <button class="btn-reload" onclick="resetAll()">↺ Recargar</button>
+  </div>
+</header>
+
+<div id="upload-wrap">
+  <div class="upload-zone" id="uz" onclick="document.getElementById('fi').click()">
+    <div class="uz-icon">📊</div>
+    <div class="uz-title">Cargar Matriz de Equipos</div>
+    <div class="uz-sub">Arrastra el Excel aquí o <label for="fi" onclick="event.stopPropagation()">selecciónalo</label></div>
+    <div class="uz-hint">Soporta la Matriz de Equipos Café Barista (R1–R6)</div>
+    <div class="prog-wrap" id="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
+    <div class="uz-file" id="uz-file"></div>
+    <input type="file" id="fi" accept=".xlsx,.xls">
+  </div>
+</div>
+
+<nav id="main-nav" style="display:none">
+  <div class="main-nav" id="mnav"></div>
+</nav>
+
+<div id="dash" style="display:none">
+  <div class="page" id="page"></div>
+</div>
+
+<div class="ovl" id="ovl" onclick="closeDrawer()"></div>
+<div class="drw" id="drw">
+  <div class="dh">
+    <button class="dcl" onclick="closeDrawer()">✕</button>
+    <h2 id="d-title">—</h2>
+    <div class="dh-meta" id="d-meta"></div>
+  </div>
+  <div class="db" id="d-body"></div>
+</div>
+
+<script>
+/* ═══════════════════ DATOS EMBEBIDOS ═══════════════════════ */
+const STATIC = {"R1":{"meta":{"coordinador":"JAROL TEZEN","jefe":"MAGARETH GONZÁLEZ","ult_mant":"15/07/2026","region":"1"},"pdvs":[{"no":"CB 102","pdv":"AEROPUERTO","jefe":"MAGARETH GONZÁLEZ","formato":"Aeropuerto","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.8},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":0.8,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"N/A","estatus":null},"refrigeradora":{"leche":null,"bebidas":0.44,"motor":"88","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Crítico 1","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"SE DESCALIBRA CONSTANTEMENTE","avg_mant":0.76},{"no":"CB 102","pdv":"AEROPUERTO","jefe":"MAGARETH GONZÁLEZ","formato":"Aeropuerto","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":1.0},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"3","quimico":"Si"},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Crítico 2","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":1.0},{"no":"CB 103","pdv":"EL BENEFICIO","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.5},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"2","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":0.44,"motor":"88","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Normal","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"LA DUCHA TIENE SALIDA DE AGUA SALADA","avg_mant":0.735},{"no":"CB 103","pdv":"EL BENEFICIO","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.5},"accesorios":{"portafiltros":"0","tamper":"0","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"MAQUINA DEL AUTO EL AGUA TIENE SABOR SALADO AUN NO NOS ENTREGAN EL MOLINO","avg_mant":0.5},{"no":"CB 107","pdv":"MIRAFLORES","jefe":"MAGARETH GONZÁLEZ","formato":"Front store","region":"R1","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"n/a","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"n/a","cantidad":"n/a","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"LA HIELERA TIENE FUGA DE AGUA REPORTADA A MANTENIMIENTO","avg_mant":0.75},{"no":"CB 111","pdv":"NARANJO","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.75},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.75},{"no":"CB 111","pdv":"NARANJO","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":1.0},{"no":"CB 112","pdv":"PRIMA","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.75},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":0.85,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"UNA SACA HUMO AL USARLA YA SE SOLICITO A MANTENIMIENTO","avg_mant":0.867},{"no":"CB 116","pdv":"FONTABELLA","jefe":"MAGARETH GONZÁLEZ","formato":"Front store","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.75},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":0.9,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.883},{"no":"CB 128","pdv":"MAJADAS ONCE","jefe":"MAGARETH GONZÁLEZ","formato":"Front store","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.5},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":0.5,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"UNA LANCETA NO ESTA FUNCIONANDO, TAMPOCO FUNCIONA LA PERILLA. NO SE HA ENTREGADO EL MOLINO DE RITEL DESDE HACE VARIOS MESES","avg_mant":0.5},{"no":"CB 169","pdv":"AV. LAS AMERICAS","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.9},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.9},{"no":"CB 169","pdv":"AV. LAS AMERICAS","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":1.0},{"no":"CB 180","pdv":"MIXCO","jefe":"MAGARETH GONZÁLEZ","formato":"KAM","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"0","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 182","pdv":"UTATLAN","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":1.0},{"no":"CB 183","pdv":"CENTRO MEDICO","jefe":"MAGARETH GONZÁLEZ","formato":"KAM","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.85},"accesorios":{"portafiltros":"1","tamper":"1","filtros_ciegos":"0","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.85},{"no":"CB 204","pdv":"NARANJO II","jefe":"MAGARETH GONZÁLEZ","formato":"Kiosco edificio","region":"R1","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.6},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.6},{"no":"CB 127","pdv":"SAN CRISTOBAL","jefe":"MAGARETH GONZÁLEZ","formato":"Front store","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":null},{"no":"CB 184","pdv":"SAN CRISTOBAL II","jefe":"MAGARETH GONZÁLEZ","formato":"KAM","region":"R1","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":null},{"no":"CB281","pdv":"MINERVA","jefe":"MAGARETH GONZÁLEZ","formato":"Free standing","region":"R1","espressera":{"nombre":"Aurelia Wave","modelo":"","cuerpos":"3","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"Bunn","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"Bunn","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":0.44,"motor":"88","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.86},{"no":"CB 150","pdv":"VISTARES","jefe":"MAGARETH GONZÁLEZ","formato":"KAM","region":"R1","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"Sin prioridad","fecha_visita":"","fecha_reporte":"","fecha_cierre":"","comentario":"","avg_mant":0.75}]},"R2":{"meta":{"coordinador":"JAROL TEZEN","jefe":"HECTOR CONTRERAS","ult_mant":"15/07/2026","region":"2"},"pdvs":[{"no":"CB 104","pdv":"PRADERA CONCEPCION","jefe":"HECTOR CONTRERAS","formato":"Front store","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Crítico 1","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/07/2026","comentario":"","avg_mant":0.967},{"no":"CB 105","pdv":"PRADERA Z 10","jefe":"HECTOR CONTRERAS","formato":"Front store","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.9},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"0","estado":"0"},"prioridad":"Crítico 2","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 110","pdv":"CARDALES DE CAYALA","jefe":"HECTOR CONTRERAS","formato":"Auto-café","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"1","estado":"0"},"prioridad":"Normal","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.875},{"no":"CB 117","pdv":"ZONA PRADERA","jefe":"HECTOR CONTRERAS","formato":"Kiosco edificio","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":1.0},"accesorios":{"portafiltros":"1","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"Fetco","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"0","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":1.0},{"no":"CB 122","pdv":"CC PORTALES","jefe":"HECTOR CONTRERAS","formato":"Front store","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":1.0},{"no":"CB 123","pdv":"PASEO DE CAYALA Z.16","jefe":"HECTOR CONTRERAS","formato":"Front store","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"No"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.75},{"no":"CB 126","pdv":"SANTA AMELIA","jefe":"HECTOR CONTRERAS","formato":"Auto-café","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"1","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 149","pdv":"MINUTO","jefe":"HECTOR CONTRERAS","formato":"KAM","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 158","pdv":"PLAZA LA PAZ","jefe":"HECTOR CONTRERAS","formato":"Auto-café","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"1","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 163","pdv":"PROCERES","jefe":"HECTOR CONTRERAS","formato":"Auto-café","region":"R2","espressera":{"nombre":"Franke","modelo":"","cuerpos":"1","estatus":1.0},"accesorios":{"portafiltros":"n/a","tamper":"n/a","filtros_ciegos":"n/a","quimico":"Cafiza"},"molino":{"nombre":"n/a","cantidad":"n/a","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":1.0},{"no":"CB 166","pdv":"FRAIJANES","jefe":"HECTOR CONTRERAS","formato":"Auto-café","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 168","pdv":"VILAFLOR","jefe":"HECTOR CONTRERAS","formato":"KAM","region":"R2","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Pastillas WMF"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 113","pdv":"MULTIMEDICA","jefe":"HECTOR CONTRERAS","formato":"Kiosco edificio","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.6},"accesorios":{"portafiltros":"2","tamper":"2","filtros_ciegos":"2","quimico":"Si"},"molino":{"nombre":"Mythos","cantidad":"2","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.85},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.867},{"no":"CB 185","pdv":"NOGALES","jefe":"HECTOR CONTRERAS","formato":"Free standing","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.85},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.85},{"no":"CB 109","pdv":"VISTA HERMOSA","jefe":"HECTOR CONTRERAS","formato":"Free standing","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.917},{"no":"CB 124","pdv":"VISTA HERMOSA","jefe":"HECTOR CONTRERAS","formato":"Free standing","region":"R2","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Si"},"molino":{"nombre":"La Marzocco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.967},{"no":"CB 162","pdv":"SPAZIO","jefe":"HECTOR CONTRERAS","formato":"Front store","region":"R2","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.5},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":null,"modelo":"Mythos"},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.5}]},"R3":{"meta":{"coordinador":"JAROL TEZEN","jefe":"MARIO YANTUCHE","ult_mant":"15/07/2026","region":"3"},"pdvs":[{"no":"CB 141","pdv":"JUTIAPA","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"2AV","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.75,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.85},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV,BASE","estatus":0.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"NO","estatus":0.9},"hielera":{"total":"1","estado":"1"},"prioridad":"Crítico 1","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.8},{"no":"CB 143","pdv":"BARBERENA","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"2AV","cuerpos":"1","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.8,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.8},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV,BASE","estatus":0.9},"refrigeradora":{"leche":null,"bebidas":0.44,"motor":"88 oz","estatus":0.9},"hielera":{"total":"1","estado":"1"},"prioridad":"Crítico 2","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.698},{"no":"CB 165","pdv":"EL RANCHO","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"3AV","cuerpos":"3","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.8,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.6},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":0.5},"refrigeradora":{"leche":null,"bebidas":0.44,"motor":"88 oz","estatus":0.9},"hielera":{"total":"1","estado":"1"},"prioridad":"Normal","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.71},{"no":"CB 172","pdv":"VIA LA ISLA","jefe":"MARIO YANTUCHE","formato":"Auto-café","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"2AV","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.5,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.8},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.683},{"no":"CB 178","pdv":"POPTUN","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"3AVLW","cuerpos":"3","estatus":null},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"3","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.5,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":0.48,"motor":"96oz","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.66},{"no":"CB 186","pdv":"JALAPA","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"3AVLW","cuerpos":"3","estatus":0.8},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"3","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"1","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.933},{"no":"CB 187","pdv":"MORALES","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"2AVLW","cuerpos":"2","estatus":0.8},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.5,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.8},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.7},{"no":"CB 194","pdv":"RIO HONDO","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"2AV","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.8,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.7},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, BASE","estatus":0.6},"refrigeradora":{"leche":null,"bebidas":0.24,"motor":"48 ONZ","estatus":0.9},"hielera":{"total":"1","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.685},{"no":"CB 195","pdv":"VIA LA ISLA II","jefe":"MARIO YANTUCHE","formato":"Auto-café","region":"R3","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.65},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Pastillas WMF"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":null,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.8},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.725},{"no":"CB 200","pdv":"PLAZA MAGDALENA COBAN","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"2AV","cuerpos":"3","estatus":0.85},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"3","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.95},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":0.9},"refrigeradora":{"leche":null,"bebidas":0.48,"motor":"96 oz","estatus":0.95},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.82},{"no":"CB 201","pdv":"CITY PLAZA PETEN","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"3AV LW","cuerpos":"3","estatus":0.85},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"3","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":0.48,"motor":"96OZ","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.833},{"no":"CB 272","pdv":"PLAZA VH JUTIAPA","jefe":"MARIO YANTUCHE","formato":"KAM","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"2AVLW","cuerpos":"2","estatus":0.8},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":0.7},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":0.9},"refrigeradora":{"leche":null,"bebidas":null,"motor":"SI","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.833},{"no":"CB 267","pdv":"BAJA VERAPAZ","jefe":"MARIO YANTUCHE","formato":"Free standing","region":"R3","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"La marzocco","cantidad":"1","estatus":1.0,"modelo":"SWIFTE.P.S.B"},"cafe_filtrado":{"nombre":"BUNN","modelo":"G1 HD, BLK","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"ICB-DV, 120v","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":0.44,"motor":"88","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/06/2026","fecha_cierre":"20/08/2026","comentario":"","avg_mant":0.86}]},"R4":{"meta":{"coordinador":"JAROL TEZEN","jefe":"Kevin Rivas","ult_mant":"31/10/2025\nSe actualizaron ciertos PDV 15/7/2026","region":"4"},"pdvs":[{"no":"CB 108","pdv":"AGUILAR BATRES","jefe":"Kevin Rivas","formato":"Auto-café","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.8},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.9,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Crítico 1","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"1 con fuga y una quebrada","avg_mant":0.85},{"no":"CB 136","pdv":"EL FRUTAL","jefe":"Kevin Rivas","formato":"Front store","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.8},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"Crítico 2","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"Caida de agua pierde temperarura al sacar mas de 4 bebidas.","avg_mant":0.8},{"no":"CB 144","pdv":"INTERPLAZA ESCUINTLA","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Pastillas WMF"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"Normal","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.9},{"no":"CB 148","pdv":"DELTA BARCENAS","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.5,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"Maquinas con problema de caida de agua y exceso de espuma.","avg_mant":0.625},{"no":"CB 161","pdv":"VILLALOBOS","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.5},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.5},{"no":"CB 164","pdv":"COCALES","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"4 Blend tec en mal estado.","avg_mant":0.75},{"no":"CB 142","pdv":"JOCOTENANGO","jefe":"Kevin Rivas","formato":"Front store","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.5,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"Se baja la preción y piede la fuerza al preparar mas de 5 bebidas","avg_mant":0.625},{"no":"CB 179","pdv":"PACIFIC CENTER","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Pastillas WMF"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.8,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"Caida Dark en 21g portafiltro dañado","avg_mant":0.775},{"no":"CB 271","pdv":"EL FRUTAL II","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"Agua descalibrada","avg_mant":0.75},{"no":"CB 282","pdv":"LA GOMERA","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":null},{"no":"CB 114","pdv":"ANTIGUA","jefe":"Kevin Rivas","formato":"Front store","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":null},{"no":"CB 276","pdv":"PASEO ANTIGUA","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.6},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.6},{"no":"CB189","pdv":"METRO PLAZA AMATITLÁN","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":null},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":null},{"no":"CB199","pdv":"ALAMOS","jefe":"Kevin Rivas","formato":"KAM","region":"R4","espressera":{"nombre":"","modelo":"","cuerpos":"2","estatus":0.5},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"PENDIENTE","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/05/2026","fecha_cierre":"20/05/2026","comentario":"","avg_mant":0.5}]},"R5":{"meta":{"coordinador":"JAROL TEZEN","jefe":"DANIELA PÉREZ","ult_mant":"31/10/2025\nSe actualizaron ciertos PDV 15/7/2026","region":"5"},"pdvs":[{"no":"CB 133","pdv":"SAN LUCAS","jefe":"DANIELA PÉREZ","formato":"Auto-café","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Crítico 1","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 171","pdv":"TECPÁN","jefe":"DANIELA PÉREZ","formato":"","region":"R5","espressera":{"nombre":"","modelo":"","cuerpos":"","estatus":null},"accesorios":{"portafiltros":"","tamper":"","filtros_ciegos":"","quimico":""},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Crítico 2","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 173","pdv":"CUATRO CAMINOS","jefe":"DANIELA PÉREZ","formato":"KAM","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Normal","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 175","pdv":"CHIMALTENANGO","jefe":"DANIELA PÉREZ","formato":"KAM","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"1","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 188","pdv":"SALCAJA","jefe":"DANIELA PÉREZ","formato":"KAM","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"0","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 273","pdv":"ALTURAS MALL HUEHUETENANGO","jefe":"DANIELA PÉREZ","formato":"Free standing","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":null},"accesorios":{"portafiltros":"3","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 151","pdv":"PLAZA AMERICAS MAZATENANGO","jefe":"DANIELA PÉREZ","formato":"KAM","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 280","pdv":"SAN MATEO XELA","jefe":"DANIELA PÉREZ","formato":"Auto-café","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"1","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 167","pdv":"METRO PLAZA REU","jefe":"DANIELA PÉREZ","formato":"KAM","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":null},"desc_cafetera":{"nombre":"Fetco","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/02/2026","fecha_cierre":"20/03/2026","comentario":"","avg_mant":null},{"no":"CB 150","pdv":"ZAPOTITLÁN REU","jefe":"DANIELA PÉREZ","formato":"Free standing","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"","estatus":null},"accesorios":{"portafiltros":"","tamper":"","filtros_ciegos":"","quimico":""},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Sin prioridad","fecha_visita":"","fecha_reporte":"","fecha_cierre":"","comentario":"","avg_mant":null},{"no":"CB 268","pdv":"CELAJES QUICHÉ","jefe":"DANIELA PÉREZ","formato":"Free standing","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"","estatus":null},"accesorios":{"portafiltros":"","tamper":"","filtros_ciegos":"","quimico":""},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Sin prioridad","fecha_visita":"","fecha_reporte":"","fecha_cierre":"","comentario":"","avg_mant":null},{"no":"CB 139","pdv":"INTERPLAZA XELA","jefe":"DANIELA PÉREZ","formato":"Free standing","region":"R5","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"","estatus":null},"accesorios":{"portafiltros":"","tamper":"","filtros_ciegos":"","quimico":""},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Sin prioridad","fecha_visita":"","fecha_reporte":"","fecha_cierre":"","comentario":"","avg_mant":null}]},"R6":{"meta":{"coordinador":"JAROL TEZEN","jefe":"BRALLAN PALENCIA","ult_mant":"31/10/2025\nSe actualizaron ciertos PDV 15/7/2026","region":"6"},"pdvs":[{"no":"CB 115","pdv":"OAKLAND","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":1.0},"accesorios":{"portafiltros":"1","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"Marzocco"},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Crítico 1","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":1.0},{"no":"CB 125","pdv":"EUROPLAZA","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"0","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":0.9,"modelo":"Marzocco"},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"0","estado":"0"},"prioridad":"Crítico 2","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":0.933},{"no":"CB 129","pdv":"PRISA II","jefe":"BRALLAN PALENCIA","formato":"Auto-café","region":"R6","espressera":{"nombre":"Franke","modelo":"","cuerpos":"1","estatus":1.0},"accesorios":{"portafiltros":"1","tamper":"1","filtros_ciegos":"1","quimico":"Reiniger fur milchsysteme"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"Marzocco"},"cafe_filtrado":{"nombre":"Ditting","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"0","estado":"0"},"prioridad":"Normal","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":1.0},{"no":"CB 147","pdv":"ZONA MEDICA Z.9","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"Marzocco"},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":0.967},{"no":"CB 156","pdv":"LA ESTACION","jefe":"BRALLAN PALENCIA","formato":"Front store","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"3","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"Marzocco"},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":1.0},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":0.9},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":0.967},{"no":"CB 157","pdv":"DECIMA PLAZA","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":"Marzocco"},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":1.0},{"no":"CB 198","pdv":"COLEGIO AMERICANO","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Pastillas WMF"},"molino":{"nombre":"Mythos","cantidad":"1","estatus":null,"modelo":"Mythos"},"cafe_filtrado":{"nombre":"No cuento con Molino","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":null},{"no":"CB 269","pdv":"20 CALLE","jefe":"BRALLAN PALENCIA","formato":"Auto-café","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"La marzocco","cantidad":"1","estatus":1.0,"modelo":"Mythos"},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":null},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"0","estado":"0"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":0.95},{"no":"CB 196","pdv":"GYT","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"n/a","filtros_ciegos":"1","quimico":"Pastillas WMF"},"molino":{"nombre":"n/a","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"","estado":""},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":0.75},{"no":"CB 270","pdv":"OAKLAND 2","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"2AV","cuerpos":"2","estatus":null},"accesorios":{"portafiltros":"","tamper":"","filtros_ciegos":"","quimico":"Cafiza"},"molino":{"nombre":"La marzocco","cantidad":"1","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"","estado":""},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":null},{"no":"CB 274","pdv":"ESCALA CAES","jefe":"BRALLAN PALENCIA","formato":"Free standing","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.95},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"2","quimico":"Cafiza"},"molino":{"nombre":"La marzocco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"BUNN","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"0"},"prioridad":"Bajo","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":0.983},{"no":"CB 275","pdv":"PASEO LA CASONA FRAIJANES","jefe":"BRALLAN PALENCIA","formato":"Front store","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":1.0},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"Mazorcco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"BUNN","modelo":"","estatus":1.0},"desc_cafetera":{"nombre":"N/A","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":1.0},"hielera":{"total":"1","estado":"1"},"prioridad":"MP","fecha_visita":"","fecha_reporte":"01/01/2026","fecha_cierre":"20/06/2026","comentario":"","avg_mant":1.0},{"no":"CB 197","pdv":"UVG","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"WMF","modelo":"","cuerpos":"2","estatus":0.75},"accesorios":{"portafiltros":"2","tamper":"n/a","filtros_ciegos":"1","quimico":"Pastillas WMF"},"molino":{"nombre":"","cantidad":"","estatus":null,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Sin prioridad","fecha_visita":"","fecha_reporte":"","fecha_cierre":"","comentario":"","avg_mant":0.75},{"no":"CB 131","pdv":"UNIVERSIDAD LANDIVAR","jefe":"BRALLAN PALENCIA","formato":"Kiosco edificio","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.85},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"La marzocco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Sin prioridad","fecha_visita":"","fecha_reporte":"","fecha_cierre":"","comentario":"","avg_mant":0.925},{"no":"CB 177","pdv":"SÉPTIMO ZONA 4","jefe":"BRALLAN PALENCIA","formato":"Front store","region":"R6","espressera":{"nombre":"La Marzocco","modelo":"","cuerpos":"2","estatus":0.9},"accesorios":{"portafiltros":"2","tamper":"1","filtros_ciegos":"1","quimico":"Cafiza"},"molino":{"nombre":"La marzocco","cantidad":"1","estatus":1.0,"modelo":""},"cafe_filtrado":{"nombre":"","modelo":"","estatus":null},"desc_cafetera":{"nombre":"","modelo":"","estatus":null},"refrigeradora":{"leche":null,"bebidas":null,"motor":"","estatus":null},"hielera":{"total":"","estado":""},"prioridad":"Sin prioridad","fecha_visita":"","fecha_reporte":"","fecha_cierre":"","comentario":"","avg_mant":0.95}]}};
+
+/* ═══════════════════ CONSTANTES ════════════════════════════ */
+const PRIO_ORDER = {'Crítico 1':0,'Crítico 2':1,'Crítico':2,'MP':3,'Normal':4,'Bajo':5,'Sin prioridad':6};
+const PRIO_CLS   = {'Crítico 1':'p-c1','Crítico 2':'p-c2','Crítico':'p-c1','MP':'p-mp','Normal':'p-normal','Bajo':'p-bajo','Sin prioridad':'p-sin'};
+const PRIO_ICON  = {'Crítico 1':'🔴','Crítico 2':'🟠','Crítico':'🔴','MP':'🟡','Normal':'🔵','Bajo':'🟢','Sin prioridad':'⚪'};
+const CARD_CLS   = {'Crítico 1':'crit','Crítico 2':'crit2','MP':'mp','Bajo':'bajo','Normal':'normalp'};
+const REG_COLOR  = {R1:'#1a5fd4',R2:'#7c3aed',R3:'#059669',R4:'#d97706',R5:'#dc2626',R6:'#0891b2'};
+const REG_NAME   = {R1:'Región 1',R2:'Región 2',R3:'Región 3',R4:'Región 4',R5:'Región 5',R6:'Región 6'};
+const JEFES      = {R1:'MAGARETH GONZÁLEZ',R2:'HECTOR CONTRERAS',R3:'MARIO YANTUCHE',R4:'Kevin Rivas',R5:'DANIELA PÉREZ',R6:'BRALLAN PALENCIA'};
+const SKIP_SH    = ['catálogo','catalogo','hoja1','áreas','areas'];
+
+/* ═══════════════════ ESTADO ════════════════════════════════ */
+let DATA        = null;
+let VIEW        = 'all';  // 'all' | 'R1'..'R6' | 'criticos'
+let FILTER_PRIO = new Set();
+let FILTER_FMT  = '';
+let FILTER_JEFE = '';
+let FILTER_TXT  = '';
+let CHARTS      = {};
+let XLSXOK      = false;
+// Índice de PDVs para el drawer (evita JSON en onclick)
+let PDV_INDEX   = [];
+
+/* ═══════════════════ UTILIDADES ════════════════════════════ */
+function pctColor(v){
+  if(v===null||v===undefined) return '#9ca3af';
+  return v>=0.85?'#059669': v>=0.60?'#d97706': '#dc2626';
+}
+function fmtPct(v){
+  if(v===null||v===undefined) return '—';
+  return Math.round(v*100)+'%';
+}
+function safe(v){ return v==null?'':String(v).trim(); }
+
+/* ═══════════════════ CARGA ARCHIVO ════════════════════════ */
+function loadXLSX(cb){
+  if(XLSXOK){cb();return;}
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload=()=>{XLSXOK=true;cb();};
+  s.onerror=()=>useFallback();
+  document.head.appendChild(s);
+}
+
+const uz=document.getElementById('uz');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+uz.addEventListener('drop',e=>{
+  e.preventDefault();uz.classList.remove('drag');
+  const f=[...e.dataTransfer.files].find(f=>/\.xlsx?$/i.test(f.name));
+  if(f)processFile(f);
+});
+document.getElementById('fi').addEventListener('change',e=>{if(e.target.files[0])processFile(e.target.files[0]);});
+
+function processFile(file){
+  setChip('loading','⏳ Procesando…');
+  document.getElementById('prog-wrap').classList.add('show');
+  document.getElementById('prog-fill').style.width='20%';
+  loadXLSX(()=>{
+    const r=new FileReader();
+    r.onload=ev=>{
+      document.getElementById('prog-fill').style.width='60%';
+      setTimeout(()=>{
+        try{
+          const wb=XLSX.read(ev.target.result,{type:'array',cellDates:false,cellNF:false,cellStyles:false});
+          DATA=parseWB(wb);
+          document.getElementById('prog-fill').style.width='100%';
+          setTimeout(()=>{
+            document.getElementById('prog-wrap').classList.remove('show');
+            initDash(file.name);
+          },300);
+        }catch(err){
+          console.error('Error Excel:',err);
+          setChip('err','Error al leer — cargando datos de muestra');
+          useFallback();
+        }
+      },50);
+    };
+    r.onerror=()=>useFallback();
+    r.readAsArrayBuffer(file);
+  });
+}
+
+function useFallback(){
+  DATA=STATIC;
+  initDash('Datos de muestra');
+}
+
+/* ═══════════════════ PARSER ════════════════════════════════ */
+function parsePct(v){
+  if(v===null||v===undefined||v==='') return null;
+  const s=String(v).trim().replace('%','').replace(',','.');
+  if(['n/a','na','pendiente','-','no','si','sí'].includes(s.toLowerCase())) return null;
+  try{const f=parseFloat(s);if(isNaN(f))return null;return f<=1?f:f/100;}
+  catch{return null;}
+}
+function parsePrio(v){
+  if(!v) return 'Sin prioridad';
+  const s=String(v).toLowerCase().trim();
+  if(s.includes('critico 1')||s.includes('crítico 1')) return 'Crítico 1';
+  if(s.includes('critico 2')||s.includes('crítico 2')) return 'Crítico 2';
+  if(s.includes('critico')||s.includes('crítico')) return 'Crítico';
+  if(s==='mp') return 'MP';
+  if(s.includes('bajo')) return 'Bajo';
+  if(s.includes('normal')) return 'Normal';
+  return 'Sin prioridad';
+}
+function parseWB(wb){
+  const out={};
+  for(const sn of wb.SheetNames){
+    if(SKIP_SH.some(s=>sn.toLowerCase().includes(s))||!sn.toUpperCase().startsWith('R')) continue;
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false});
+    let ult_mant='';
+    for(const row of rows.slice(0,10)){
+      const line=row.map(c=>safe(c)).join('\t').toUpperCase();
+      if(line.includes('MANTENIMIENTO')&&line.includes('ACTUALIZ')){
+        for(let i=0;i<row.length;i++){
+          if(safe(row[i]).toUpperCase().includes('MANTENIMIENTO')&&safe(row[i]).toUpperCase().includes('ACTUALIZ')){
+            for(let j=i+1;j<Math.min(i+8,row.length);j++){
+              const v=safe(row[j]);
+              if(v&&v.length>3&&!v.toUpperCase().includes('OPER')){ult_mant=v;break;}
+            }break;
+          }
+        }
+      }
+    }
+    let dataStart=null;
+    for(let ri=0;ri<rows.length;ri++){
+      const c=rows[ri].map(v=>safe(v));
+      for(let ci=0;ci<Math.min(4,c.length);ci++){
+        if(/CB[\s]?\d+/i.test(c[ci])){dataStart=ri;break;}
+      }
+      if(dataStart!==null)break;
+    }
+    if(dataStart===null){out[sn]={meta:{},pdvs:[]};continue;}
+    const pdvs=[];
+    for(const row of rows.slice(dataStart)){
+      const c=row.map(v=>safe(v));
+      let offset=-1;
+      for(let ci=0;ci<Math.min(4,c.length);ci++){
+        if(/CB[\s]?\d+/i.test(c[ci])){offset=ci;break;}
+      }
+      if(offset<0)continue;
+      const g=i=>{const idx=i+offset;return idx<c.length?c[idx]:'';};
+      const pdvName=g(1);if(!pdvName)continue;
+      let prio='Sin prioridad',comment='',fecha='',fecha_reporte='',fecha_cierre='';
+      for(let ci=offset+28;ci<c.length;ci++){
+        const p=parsePrio(c[ci]);
+        if(p!=='Sin prioridad'){
+          prio=p;
+          // Comentario: celda inmediatamente anterior a prioridad (si tiene texto largo)
+          if(ci>0&&c[ci-1]&&c[ci-1].length>5&&parsePrio(c[ci-1])==='Sin prioridad') comment=c[ci-1];
+          // Estructura: prio | prio+1=fecha_reporte | prio+2=fecha_cierre | prio+3=fecha_visita
+          const fmtD=v=>{if(!v)return'';const m=String(v).match(/(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(v).split(' ')[0];};
+          fecha_reporte = fmtD(c[ci+1]||'');
+          fecha_cierre  = fmtD(c[ci+2]||'');
+          const fv=c[ci+3]||'';
+          fecha = (fv&&fv!=='No tiene')?fv:'';
+          break;
+        }
+      }
+
+      const sts=[parsePct(g(7)),parsePct(g(14)),parsePct(g(18)),parsePct(g(22)),parsePct(g(23))].filter(v=>v!==null);
+      const avg=sts.length?+(sts.reduce((a,b)=>a+b,0)/sts.length).toFixed(3):null;
+      pdvs.push({
+        no:g(0),pdv:pdvName.toUpperCase(),jefe:g(2)||JEFES[sn]||'',formato:g(3),region:sn,
+        espressera:{nombre:g(4),modelo:g(5),cuerpos:g(6),estatus:parsePct(g(7))},
+        accesorios:{portafiltros:g(8),tamper:g(9),filtros_ciegos:g(10),quimico:g(11)},
+        molino:{nombre:g(12),cantidad:g(13),estatus:parsePct(g(14)),modelo:g(15)},
+        cafe_filtrado:{nombre:g(16),modelo:g(17),estatus:parsePct(g(18))},
+        desc_cafetera:{nombre:g(19),modelo:g(20),estatus:parsePct(g(21))},
+        refrigeradora:{leche:parsePct(g(22)),bebidas:parsePct(g(23)),motor:g(24),estatus:parsePct(g(25))},
+        hielera:{total:g(30),estado:g(31)},
+        prioridad:prio,fecha_visita:fecha,fecha_reporte,fecha_cierre,comentario:comment,avg_mant:avg
+      });
+    }
+    out[sn]={meta:{coordinador:'JAROL TEZEN',jefe:JEFES[sn]||'',ult_mant,region:sn.slice(1)},pdvs};
+  }
+  return out;
+}
+
+/* ═══════════════════ INICIALIZAR ═══════════════════════════ */
+function initDash(filename){
+  const total=Object.values(DATA).reduce((s,d)=>s+d.pdvs.length,0);
+  setChip('ok','✓ '+total+' PDVs · '+filename);
+  document.getElementById('tdate').textContent=new Date().toLocaleTimeString('es-GT',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('upload-wrap').style.display='none';
+  document.getElementById('main-nav').style.display='block';
+  document.getElementById('dash').style.display='block';
+  VIEW='all';FILTER_PRIO=new Set();FILTER_FMT='';FILTER_JEFE='';FILTER_TXT='';
+  buildNav();
+  renderView();
+}
+
+function resetAll(){
+  destroyCharts();DATA=null;VIEW='all';
+  document.getElementById('upload-wrap').style.display='block';
+  document.getElementById('main-nav').style.display='none';
+  document.getElementById('dash').style.display='none';
+  document.getElementById('fi').value='';
+  document.getElementById('prog-wrap').classList.remove('show');
+  document.getElementById('prog-fill').style.width='0';
+  document.getElementById('uz-file').textContent='';
+  document.getElementById('uz').className='upload-zone';
+  setChip('loading','⏳ Sin datos');
+  document.getElementById('tdate').textContent='';
+}
+
+/* ═══════════════════ NAVEGACIÓN ════════════════════════════ */
+function buildNav(){
+  const regions=Object.keys(DATA).sort();
+  const allPdvs=getAll();
+  const critN=allPdvs.filter(p=>p.prioridad.startsWith('Crítico')).length;
+  let h=`<button class="mnav-tab ${VIEW==='all'?'active':''}" onclick="setView('all')">📊 Consolidado <span class="n-pill">${allPdvs.length}</span></button>`;
+  for(const r of regions){
+    const col=REG_COLOR[r]||'#1a5fd4';
+    const cnt=DATA[r].pdvs.length;
+    const jNombre=(JEFES[r]||'').split(' ')[0];
+    const actStyle=VIEW===r?`style="color:${col};border-bottom-color:${col}"` :'';
+    h+=`<button class="mnav-tab ${VIEW===r?'active':''}" ${actStyle} onclick="setView('${r}')">${r} · ${jNombre} <span class="n-pill">${cnt}</span></button>`;
+  }
+  h+=`<button class="mnav-tab crit-tab ${VIEW==='criticos'?'active':''}" onclick="setView('criticos')">🔴 Críticos <span class="n-pill">${critN}</span></button>`;
+  document.getElementById('mnav').innerHTML=h;
+}
+
+function setView(v){
+  VIEW=v;FILTER_PRIO=new Set();FILTER_FMT='';FILTER_JEFE='';FILTER_TXT='';
+  destroyCharts();buildNav();renderView();
+}
+
+/* ═══════════════════ DATOS ═════════════════════════════════ */
+function getAll(region){
+  let all=[];
+  const keys=region?[region]:Object.keys(DATA).sort();
+  for(const r of keys) all=all.concat((DATA[r]?.pdvs||[]).map(p=>({...p,region:r})));
+  return all;
+}
+function getCrits(){ return getAll().filter(p=>p.prioridad==='Crítico 1'||p.prioridad==='Crítico 2'||p.prioridad==='Crítico'); }
+function filtered(pdvs){
+  let r=pdvs;
+  if(FILTER_FMT)  r=r.filter(p=>p.formato===FILTER_FMT);
+  if(FILTER_JEFE) r=r.filter(p=>p.jefe===FILTER_JEFE);
+  if(FILTER_TXT){
+    const t=FILTER_TXT.toLowerCase();
+    r=r.filter(p=>p.pdv.toLowerCase().includes(t)||p.no.toLowerCase().includes(t)||(p.espressera?.nombre||'').toLowerCase().includes(t)||(p.comentario||'').toLowerCase().includes(t));
+  }
+  if(FILTER_PRIO.size>0) r=r.filter(p=>FILTER_PRIO.has(p.prioridad));
+  return r.sort((a,b)=>(PRIO_ORDER[a.prioridad]||9)-(PRIO_ORDER[b.prioridad]||9));
+}
+
+/* ═══════════════════ RENDER PRINCIPAL ══════════════════════ */
+function renderView(){
+  const page=document.getElementById('page');
+  PDV_INDEX=[];  // reset índice
+  if(VIEW==='criticos'){
+    page.innerHTML=renderCrits();
+  } else if(VIEW==='all'){
+    const pdvs=getAll();
+    const filt=filtered(pdvs);
+    page.innerHTML=renderMetaBar(null,pdvs)+renderKPIs(pdvs)+renderRegionGrid()+renderChartArea('all')+renderFilterBar(pdvs,filt)+renderPDVGrid(filt);
+    setTimeout(()=>buildCharts('all',pdvs),40);
+  } else {
+    const pdvs=getAll(VIEW);
+    const filt=filtered(pdvs);
+    const meta=DATA[VIEW]?.meta||{};
+    page.innerHTML=renderMetaBar(meta,pdvs,VIEW)+renderKPIs(pdvs)+renderChartArea(VIEW)+renderFilterBar(pdvs,filt)+renderPDVGrid(filt);
+    setTimeout(()=>buildCharts(VIEW,pdvs),40);
+  }
+}
+
+/* ─── META BAR ─── */
+function renderMetaBar(meta,pdvs,region){
+  const coord=meta?.coordinador||'JAROL TEZEN';
+  const jefe=meta?.jefe||'—';
+  const ult=meta?.ult_mant||'—';
+  const critN=pdvs.filter(p=>p.prioridad.startsWith('Crítico')).length;
+  let h=`<div class="meta-bar">`;
+  if(region){
+    const col=REG_COLOR[region]||'#1a5fd4';
+    h+=`<div style="width:32px;height:32px;border-radius:8px;background:${col};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;flex-shrink:0">${region}</div>`;
+  }
+  h+=`<div class="meta-item"><div class="meta-lbl">Coordinador Mtto.</div><div class="meta-val">${coord}</div></div>
+    <div class="meta-sep"></div>
+    <div class="meta-item"><div class="meta-lbl">Jefe de Área</div><div class="meta-val">${jefe}</div></div>
+    <div class="meta-sep"></div>
+    <div class="meta-item"><div class="meta-lbl">Últ. actualización</div><div class="meta-val">${ult}</div></div>
+    <div class="meta-sep"></div>
+    <div class="meta-item"><div class="meta-lbl">Total PDVs</div><div class="meta-val">${pdvs.length}</div></div>`;
+  if(critN>0) h+=`<div class="meta-sep"></div><div class="meta-item"><div class="meta-lbl">Críticos</div><div class="meta-val" style="color:var(--c1)">⚠ ${critN} PDVs</div></div>`;
+  h+=`</div>`;
+  return h;
+}
+
+/* ─── KPIs ─── */
+function renderKPIs(pdvs){
+  const c1=pdvs.filter(p=>p.prioridad==='Crítico 1').length;
+  const c2=pdvs.filter(p=>p.prioridad==='Crítico 2').length;
+  const mp=pdvs.filter(p=>p.prioridad==='MP').length;
+  const bajo=pdvs.filter(p=>p.prioridad==='Bajo').length;
+  const sinF=pdvs.filter(p=>!p.fecha_visita||p.fecha_visita==='No tiene').length;
+  const avgs=pdvs.map(p=>p.avg_mant).filter(v=>v!==null);
+  const avgG=avgs.length?avgs.reduce((a,b)=>a+b,0)/avgs.length:null;
+  return `<div class="kpi-row">
+    <div class="kpi" style="--kc:var(--c1)"><div class="kpi-icon">🔴</div><div class="kpi-val">${c1}</div><div class="kpi-lbl">Crítico 1</div><div class="kpi-sub">Atención inmediata</div></div>
+    <div class="kpi" style="--kc:var(--c2)"><div class="kpi-icon">🟠</div><div class="kpi-val">${c2}</div><div class="kpi-lbl">Crítico 2</div><div class="kpi-sub">Alta prioridad</div></div>
+    <div class="kpi" style="--kc:var(--mp)"><div class="kpi-icon">🟡</div><div class="kpi-val">${mp}</div><div class="kpi-lbl">Mtto. Preventivo</div><div class="kpi-sub">Programar visita</div></div>
+    <div class="kpi" style="--kc:var(--bajo)"><div class="kpi-icon">🟢</div><div class="kpi-val">${bajo}</div><div class="kpi-lbl">Bajo</div><div class="kpi-sub">Monitorear</div></div>
+    <div class="kpi" style="--kc:#6b7280"><div class="kpi-icon">📅</div><div class="kpi-val">${sinF}</div><div class="kpi-lbl">Sin fecha asig.</div><div class="kpi-sub">Pendiente planificar</div></div>
+    <div class="kpi" style="--kc:${avgG!==null?pctColor(avgG):'#9ca3af'}"><div class="kpi-icon">🔧</div><div class="kpi-val" style="color:${avgG!==null?pctColor(avgG):'#9ca3af'}">${avgG!==null?Math.round(avgG*100)+'%':'—'}</div><div class="kpi-lbl">Mtto. Promedio</div><div class="kpi-sub">Equipos</div></div>
+  </div>`;
+}
+
+/* ─── REGION GRID ─── */
+function renderRegionGrid(){
+  const regs=Object.keys(DATA).sort();
+  return `<div class="sec-title" style="margin-bottom:12px">🗺 Resumen por Región <span class="sec-note">clic para filtrar</span></div>
+  <div class="region-grid">${regs.map(r=>renderRegCard(r)).join('')}</div>`;
+}
+function renderRegCard(r){
+  const d=DATA[r];const pdvs=d.pdvs;
+  const crits=pdvs.filter(p=>p.prioridad.startsWith('Crítico')).length;
+  const mps=pdvs.filter(p=>p.prioridad==='MP').length;
+  const avgs=pdvs.map(p=>p.avg_mant).filter(v=>v!==null);
+  const avg=avgs.length?avgs.reduce((a,b)=>a+b,0)/avgs.length:null;
+  const col=REG_COLOR[r]||'#1a5fd4';
+  return `<div class="reg-card" onclick="setView('${r}')">
+    <div class="reg-head">
+      <div class="reg-num" style="background:linear-gradient(135deg,${col}cc,${col})">${r}</div>
+      <div><div class="reg-name">${REG_NAME[r]}</div><div class="reg-jefe">👤 ${d.meta.jefe||'—'}</div></div>
+    </div>
+    <div class="reg-stats">
+      <div class="reg-stat"><div class="reg-stat-val" style="color:var(--c1)">${crits}</div><div class="reg-stat-lbl">Críticos</div></div>
+      <div class="reg-stat"><div class="reg-stat-val" style="color:var(--mp)">${mps}</div><div class="reg-stat-lbl">MP</div></div>
+      <div class="reg-stat"><div class="reg-stat-val">${pdvs.length}</div><div class="reg-stat-lbl">PDVs</div></div>
+    </div>
+    <div class="reg-bar"><div class="reg-bar-fill" style="width:${avg!==null?Math.round(avg*100):0}%;background:${avg!==null?pctColor(avg):'#9ca3af'}"></div></div>
+    <div class="reg-upd">${avg!==null?'Mtto. prom. '+Math.round(avg*100)+'%':'Sin datos de mantenimiento'} · ${d.meta.ult_mant||'—'}</div>
+  </div>`;
+}
+
+/* ─── CHART AREA ─── */
+function renderChartArea(region){
+  const isAll=region==='all';
+  if(isAll){
+    return `<div class="g2" style="margin-bottom:1.5rem">
+      <div class="card"><div class="sec-title">📊 Distribución por prioridad</div><div class="ch-wrap"><canvas id="ch-prio"></canvas></div></div>
+      <div class="card"><div class="sec-title">📈 Mantenimiento y críticos por región</div><div class="ch-wrap"><canvas id="ch-region"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-bottom:1.5rem"><div class="sec-title">🔧 Estado promedio por tipo de equipo</div><div class="ch-wrap-sm"><canvas id="ch-equip"></canvas></div></div>`;
+  }
+  return `<div class="g2" style="margin-bottom:1.5rem">
+    <div class="card"><div class="sec-title">📊 Prioridades en ${region}</div><div class="ch-wrap"><canvas id="ch-prio"></canvas></div></div>
+    <div class="card"><div class="sec-title">🔧 Estado de equipos</div><div class="ch-wrap"><canvas id="ch-equip"></canvas></div></div>
+  </div>`;
+}
+
+/* ─── FILTER BAR ─── */
+function renderFilterBar(pdvs, filt){
+  const fmts=[...new Set(pdvs.map(p=>p.formato).filter(Boolean))].sort();
+  const jefesList=[...new Set(pdvs.map(p=>p.jefe).filter(Boolean))].sort();
+  const priosPresent=[...new Set(pdvs.map(p=>p.prioridad))].sort((a,b)=>(PRIO_ORDER[a]||9)-(PRIO_ORDER[b]||9));
+  const pfBtns=priosPresent.map(p=>{
+    const clsMap={'Crítico 1':'on-c1','Crítico 2':'on-c2','MP':'on-mp','Bajo':'on-bajo','Normal':'on-normal'};
+    const on=FILTER_PRIO.has(p)?(' '+(clsMap[p]||'')):'';
+    return `<button class="pf-btn${on}" onclick="togglePrio('${p}')">${PRIO_ICON[p]} ${p}</button>`;
+  }).join('');
+  return `<div class="filter-bar">
+    <select class="f-sel" id="f-fmt" onchange="FILTER_FMT=this.value;renderView()">
+      <option value="">Todos los formatos</option>${fmts.map(f=>`<option${FILTER_FMT===f?' selected':''}>${f}</option>`).join('')}
+    </select>
+    <select class="f-sel" id="f-jefe" onchange="FILTER_JEFE=this.value;renderView()">
+      <option value="">Todos los jefes</option>${jefesList.map(j=>`<option${FILTER_JEFE===j?' selected':''}>${j}</option>`).join('')}
+    </select>
+    <div class="f-sw"><span class="si">🔍</span>
+      <input class="f-inp" id="f-txt" placeholder="Buscar PDV, código…" value="${FILTER_TXT}" oninput="FILTER_TXT=this.value;renderView()">
+    </div>
+    <div class="pf-btns">${pfBtns}</div>
+    <span class="f-cnt">${filt.length} PDVs</span>
+    <button class="f-clr" onclick="FILTER_PRIO=new Set();FILTER_FMT='';FILTER_JEFE='';FILTER_TXT='';renderView()">✕ Limpiar</button>
+  </div>`;
+}
+
+/* ─── PDV GRID ─── */
+function renderPDVGrid(filt){
+  if(!filt.length) return `<div class="empty-state"><div class="ei">🔍</div><h3>Sin resultados</h3><p>Prueba ajustando los filtros</p></div>`;
+  const cards=filt.map(p=>{
+    const idx=PDV_INDEX.length;
+    PDV_INDEX.push(p);
+    return renderPDVCard(p,idx);
+  });
+  return `<div class="pdv-grid">${cards.join('')}</div>`;
+}
+
+function renderPDVCard(p,idx){
+  const cc=CARD_CLS[p.prioridad]||'';
+  const pc=PRIO_CLS[p.prioridad]||'p-sin';
+  const avg=p.avg_mant;
+  const col=REG_COLOR[p.region]||'#1a5fd4';
+  return `<div class="pdv-card ${cc}" onclick="openDrawer(${idx})">
+    <div class="pdv-top">
+      <div>
+        <div class="pdv-code">${p.no} · <span style="color:${col}">${REG_NAME[p.region]||p.region}</span></div>
+        <div class="pdv-name">${p.pdv}</div>
+        <div class="pdv-meta">${p.formato||'—'} · ${p.espressera?.nombre||'Sin espressera'}${p.espressera?.cuerpos?' ('+p.espressera.cuerpos+' cuerpos)':''}</div>
+      </div>
+      <span class="pbadge ${pc}">${PRIO_ICON[p.prioridad]} ${p.prioridad}</span>
+    </div>
+    <div class="eq-grid">
+      ${eqItem('Espressera',p.espressera?.nombre,p.espressera?.estatus)}
+      ${eqItem('Molino',p.molino?.nombre,p.molino?.estatus)}
+      ${eqItem('Café Filtrado',p.cafe_filtrado?.nombre,p.cafe_filtrado?.estatus)}
+      ${eqItem('Refrig. Leche','Leche',p.refrigeradora?.leche)}
+    </div>
+    ${avg!==null?`<div class="mant-wrap">
+      <div class="mant-lbl-row"><span>Mantenimiento promedio</span><span style="font-weight:700;color:${pctColor(avg)}">${Math.round(avg*100)}%</span></div>
+      <div class="mant-track"><div class="mant-fill" style="width:${Math.round(avg*100)}%;background:${pctColor(avg)}"></div></div>
+    </div>`:''}
+    ${p.comentario?`<div class="pdv-comment">💬 ${p.comentario}</div>`:''}
+    <div class="pdv-footer">
+      <span class="pdv-jefe">👤 ${p.jefe||'—'}</span>
+      <span class="pdv-fecha">📅 ${p.fecha_visita&&p.fecha_visita!=='No tiene'&&p.fecha_visita!==''?p.fecha_visita:'Sin fecha'}</span>
+    </div>
+    ${(p.fecha_reporte||p.fecha_cierre)?`<div style="display:flex;gap:10px;margin-top:7px;padding-top:7px;border-top:1px solid var(--border);flex-wrap:wrap">
+      ${p.fecha_reporte?`<span style="font-size:10.5px;color:var(--tx3)">📋 Reporte: <strong style="color:var(--tx2)">${p.fecha_reporte}</strong></span>`:''}
+      ${p.fecha_cierre?`<span style="font-size:10.5px;color:var(--tx3)">✅ Cierre: <strong style="color:var(--green)">${p.fecha_cierre}</strong></span>`:''}
+    </div>`:''}
+  </div>`;
+}
+
+function eqItem(lbl,nombre,estatus){
+  const col=pctColor(estatus);
+  return `<div class="eq-item">
+    <div class="eq-lbl">${lbl}</div>
+    <div class="eq-name">${nombre||'—'}</div>
+    ${estatus!==null&&estatus!==undefined?`<div class="eq-bar-wrap">
+      <div class="eq-track"><div class="eq-fill" style="width:${Math.round(estatus*100)}%;background:${col}"></div></div>
+      <span class="eq-pct" style="color:${col}">${Math.round(estatus*100)}%</span>
+    </div>`:`<div style="font-size:10px;color:var(--tx3);margin-top:2px">Sin datos</div>`}
+  </div>`;
+}
+
+/* ─── CRÍTICOS ─── */
+function renderCrits(){
+  const crits=getCrits().sort((a,b)=>(PRIO_ORDER[a.prioridad]||9)-(PRIO_ORDER[b.prioridad]||9));
+  if(!crits.length) return `<div class="page"><div class="empty-state"><div class="ei">✅</div><h3>Sin tareas críticas</h3><p>No hay PDVs marcados como Crítico 1 o Crítico 2</p></div></div>`;
+  const cards=crits.map(p=>{
+    const idx=PDV_INDEX.length;
+    PDV_INDEX.push(p);
+    return renderCritCard(p,idx);
+  });
+  return `<div class="page">
+    <div class="crit-header">
+      <div class="ch-icon">🚨</div>
+      <div><div class="ch-hd">Tareas de Prioridad Crítica</div><div class="ch-sub">PDVs que requieren atención inmediata — Coordinador JAROL TEZEN</div></div>
+      <div class="ch-badge">${crits.length} PDVs críticos</div>
+    </div>
+    ${renderKPIs(getAll())}
+    ${cards.join('')}
+  </div>`;
+}
+
+function renderCritCard(p,idx){
+  const isC1=p.prioridad==='Crítico 1';
+  const bgCol=isC1?'#dc2626':'#ea580c';
+  const col=REG_COLOR[p.region]||'#1a5fd4';
+  return `<div class="crit-card ${isC1?'':'c2-card'}" onclick="openDrawer(${idx})">
+    <div class="cc-top">
+      <div class="cc-badge" style="background:${bgCol}">${isC1?'C1':'C2'}</div>
+      <div>
+        <div class="cc-code">${p.no} · <span style="color:${col}">${REG_NAME[p.region]||p.region}</span></div>
+        <div class="cc-name">${p.pdv}</div>
+        <div class="cc-sub">${p.formato||'—'} · ${p.espressera?.nombre||'—'}${p.espressera?.cuerpos?' ('+p.espressera.cuerpos+' cuerpos)':''}</div>
+      </div>
+      <div class="cc-right">
+        <span class="pbadge ${PRIO_CLS[p.prioridad]}">${PRIO_ICON[p.prioridad]} ${p.prioridad}</span>
+        <div class="cc-reg">👤 ${p.jefe||'—'}</div>
+      </div>
+    </div>
+    <div class="cc-eq-grid">
+      <div class="cc-eq"><div class="cc-eq-lbl">Espressera</div><div class="cc-eq-val" style="color:${pctColor(p.espressera?.estatus)}">${fmtPct(p.espressera?.estatus)}</div><div class="cc-eq-sub">${p.espressera?.nombre||'—'}</div></div>
+      <div class="cc-eq"><div class="cc-eq-lbl">Molino</div><div class="cc-eq-val" style="color:${pctColor(p.molino?.estatus)}">${fmtPct(p.molino?.estatus)}</div><div class="cc-eq-sub">${p.molino?.nombre||'—'}</div></div>
+      <div class="cc-eq"><div class="cc-eq-lbl">Café Filtrado</div><div class="cc-eq-val" style="color:${pctColor(p.cafe_filtrado?.estatus)}">${fmtPct(p.cafe_filtrado?.estatus)}</div><div class="cc-eq-sub">${p.cafe_filtrado?.nombre||'—'}</div></div>
+      <div class="cc-eq"><div class="cc-eq-lbl">Refrig. Leche</div><div class="cc-eq-val" style="color:${pctColor(p.refrigeradora?.leche)}">${fmtPct(p.refrigeradora?.leche)}</div><div class="cc-eq-sub">Leche</div></div>
+    </div>
+    <div class="cc-acc">
+      <span class="cc-acc-item">🔩 Portafiltros: ${p.accesorios?.portafiltros||'—'}</span>
+      <span class="cc-acc-item">⚗️ Químico: ${p.accesorios?.quimico||'—'}</span>
+      <span class="cc-acc-item">🧊 Hielera: ${p.hielera?.total||'—'} / ${p.hielera?.estado||'—'}</span>
+      <span class="cc-acc-item">📅 Visita: ${p.fecha_visita&&p.fecha_visita!=='No tiene'&&p.fecha_visita!==''?p.fecha_visita:'Sin fecha'}</span>
+      ${p.fecha_reporte?`<span class="cc-acc-item">📋 Reporte: ${p.fecha_reporte}</span>`:''}
+      ${p.fecha_cierre?`<span class="cc-acc-item" style="color:var(--green);font-weight:600">✅ Cierre: ${p.fecha_cierre}</span>`:''}
+    </div>
+    ${p.comentario
+      ?`<div class="cc-obs"><div class="cc-obs-lbl">⚠ Observación registrada</div>${p.comentario}</div>`
+      :`<div class="cc-obs"><div class="cc-obs-lbl">⚠ Sin observación registrada</div>Verificar con el coordinador de la región</div>`}
+  </div>`;
+}
+
+/* ═══════════════════ DRAWER ════════════════════════════════ */
+function openDrawer(idx){
+  const p=PDV_INDEX[idx];
+  if(!p){console.error('PDV no encontrado:',idx);return;}
+  document.getElementById('d-title').textContent=p.pdv;
+  document.getElementById('d-meta').innerHTML=`
+    <span>${p.no}</span><span>${p.formato||'—'}</span>
+    <span style="color:${REG_COLOR[p.region]||'#1a5fd4'}">${REG_NAME[p.region]||p.region}</span>
+    <span class="pbadge ${PRIO_CLS[p.prioridad]}">${PRIO_ICON[p.prioridad]} ${p.prioridad}</span>`;
+
+  const bar=(estatus,lbl)=>estatus!==null&&estatus!==undefined
+    ?`<div class="d-mbar"><div class="d-mfill" style="width:${Math.round(estatus*100)}%;background:${pctColor(estatus)}"></div></div>` :'';
+
+  document.getElementById('d-body').innerHTML=`
+    <div class="d-sec"><div class="d-sec-title">Información General</div>
+      <div class="d-grid">
+        <div class="d-item"><div class="d-lbl">Jefe de Área</div><div class="d-val">${p.jefe||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Formato</div><div class="d-val">${p.formato||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Región</div><div class="d-val">${REG_NAME[p.region]||p.region}</div></div>
+        <div class="d-item"><div class="d-lbl">Fecha Visita Asignada</div><div class="d-val">${p.fecha_visita&&p.fecha_visita!=='No tiene'?p.fecha_visita:'Sin fecha'}</div></div>
+        <div class="d-item"><div class="d-lbl">📋 Fecha de Reporte</div><div class="d-val" style="color:var(--tx2)">${p.fecha_reporte||'Sin registro'}</div></div>
+        <div class="d-item"><div class="d-lbl">✅ Fecha de Cierre</div><div class="d-val" style="color:${p.fecha_cierre?'var(--green)':'var(--tx3)'}">${p.fecha_cierre||'Sin registro'}</div></div>
+      </div>
+    </div>
+    <div class="d-sec"><div class="d-sec-title">Espressera</div>
+      <div class="d-grid">
+        <div class="d-item"><div class="d-lbl">Nombre</div><div class="d-val">${p.espressera?.nombre||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Modelo</div><div class="d-val">${p.espressera?.modelo||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Cuerpos</div><div class="d-val">${p.espressera?.cuerpos||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Estatus Mantenimiento</div>
+          <div class="d-val" style="color:${pctColor(p.espressera?.estatus)}">${fmtPct(p.espressera?.estatus)}</div>${bar(p.espressera?.estatus)}</div>
+      </div>
+    </div>
+    <div class="d-sec"><div class="d-sec-title">Accesorios</div>
+      <div class="d-grid">
+        <div class="d-item"><div class="d-lbl">Portafiltros</div><div class="d-val">${p.accesorios?.portafiltros||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Tamper</div><div class="d-val">${p.accesorios?.tamper||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Filtros Ciegos</div><div class="d-val">${p.accesorios?.filtros_ciegos||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Químico Limpieza</div><div class="d-val">${p.accesorios?.quimico||'—'}</div></div>
+      </div>
+    </div>
+    <div class="d-sec"><div class="d-sec-title">Molino</div>
+      <div class="d-grid">
+        <div class="d-item"><div class="d-lbl">Nombre</div><div class="d-val">${p.molino?.nombre||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Modelo</div><div class="d-val">${p.molino?.modelo||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Cantidad</div><div class="d-val">${p.molino?.cantidad||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Estatus Mantenimiento</div>
+          <div class="d-val" style="color:${pctColor(p.molino?.estatus)}">${fmtPct(p.molino?.estatus)}</div>${bar(p.molino?.estatus)}</div>
+      </div>
+    </div>
+    <div class="d-sec"><div class="d-sec-title">Café Filtrado</div>
+      <div class="d-grid">
+        <div class="d-item"><div class="d-lbl">Nombre</div><div class="d-val">${p.cafe_filtrado?.nombre||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Modelo</div><div class="d-val">${p.cafe_filtrado?.modelo||'—'}</div></div>
+        <div class="d-item" style="grid-column:1/-1"><div class="d-lbl">Estatus Mantenimiento</div>
+          <div class="d-val" style="color:${pctColor(p.cafe_filtrado?.estatus)}">${fmtPct(p.cafe_filtrado?.estatus)}</div>${bar(p.cafe_filtrado?.estatus)}</div>
+      </div>
+    </div>
+    <div class="d-sec"><div class="d-sec-title">Refrigeradoras de Paso / Blend Tec</div>
+      <div class="d-grid">
+        <div class="d-item"><div class="d-lbl">Leche (Estatus %)</div>
+          <div class="d-val" style="color:${pctColor(p.refrigeradora?.leche)}">${fmtPct(p.refrigeradora?.leche)}</div>${bar(p.refrigeradora?.leche)}</div>
+        <div class="d-item"><div class="d-lbl">Bebidas (Estatus %)</div>
+          <div class="d-val" style="color:${pctColor(p.refrigeradora?.bebidas)}">${fmtPct(p.refrigeradora?.bebidas)}</div>${bar(p.refrigeradora?.bebidas)}</div>
+        <div class="d-item"><div class="d-lbl">Motor</div><div class="d-val">${p.refrigeradora?.motor||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Estatus Motor</div>
+          <div class="d-val" style="color:${pctColor(p.refrigeradora?.estatus)}">${fmtPct(p.refrigeradora?.estatus)}</div>${bar(p.refrigeradora?.estatus)}</div>
+      </div>
+    </div>
+    <div class="d-sec"><div class="d-sec-title">Hielera</div>
+      <div class="d-grid">
+        <div class="d-item"><div class="d-lbl">Total Vasos</div><div class="d-val">${p.hielera?.total||'—'}</div></div>
+        <div class="d-item"><div class="d-lbl">Estado Físico</div><div class="d-val">${p.hielera?.estado||'—'}</div></div>
+      </div>
+    </div>
+    ${p.comentario?`<div class="d-sec"><div class="d-sec-title">Observaciones</div>
+      <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:12px 14px;font-size:13px;color:#9a3412;line-height:1.6">${p.comentario}</div>
+    </div>`:''}`;
+  document.getElementById('ovl').classList.add('open');
+  document.getElementById('drw').classList.add('open');
+}
+function closeDrawer(){document.getElementById('ovl').classList.remove('open');document.getElementById('drw').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+/* ═══════════════════ GRÁFICAS ══════════════════════════════ */
+function destroyCharts(){Object.values(CHARTS).forEach(c=>c?.destroy&&c.destroy());CHARTS={};}
+
+function buildCharts(region,pdvs){
+  buildPrioChart(pdvs);
+  if(region==='all') buildRegionChart(); else buildEquipChart(pdvs,'ch-equip');
+  if(region==='all') buildEquipChart(pdvs,'ch-equip');
+}
+
+function buildPrioChart(pdvs){
+  const ctx=document.getElementById('ch-prio');if(!ctx)return;
+  const labels=['Crítico 1','Crítico 2','MP','Normal','Bajo','Sin prioridad'];
+  const colors=['#dc2626','#ea580c','#d97706','#2563eb','#16a34a','#9ca3af'];
+  const vals=labels.map(l=>pdvs.filter(p=>p.prioridad===l).length);
+  CHARTS.prio=new Chart(ctx,{type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:3,borderColor:'#fff',hoverBorderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{position:'right',labels:{boxWidth:12,padding:10,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} PDVs`}}}}});
+}
+
+function buildRegionChart(){
+  const ctx=document.getElementById('ch-region');if(!ctx)return;
+  const regs=Object.keys(DATA).sort();
+  const avgs=regs.map(r=>{
+    const v=DATA[r].pdvs.map(p=>p.avg_mant).filter(v=>v!==null);
+    return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100):0;
+  });
+  const crits=regs.map(r=>DATA[r].pdvs.filter(p=>p.prioridad.startsWith('Crítico')).length);
+  CHARTS.region=new Chart(ctx,{type:'bar',
+    data:{labels:regs,datasets:[
+      {label:'Mtto. Prom. %',data:avgs,backgroundColor:regs.map(r=>(REG_COLOR[r]||'#1a5fd4')+'99'),borderColor:regs.map(r=>REG_COLOR[r]||'#1a5fd4'),borderWidth:2,borderRadius:6,yAxisID:'y'},
+      {label:'Críticos',data:crits,type:'line',borderColor:'#dc2626',backgroundColor:'rgba(220,38,38,.15)',borderWidth:2.5,pointRadius:5,pointBackgroundColor:'#dc2626',tension:.3,yAxisID:'y2'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},
+      scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(0,0,0,.04)'}},
+        y2:{position:'right',min:0,ticks:{stepSize:1,font:{size:10}},grid:{display:false}}}}});
+}
+
+function buildEquipChart(pdvs,id){
+  const ctx=document.getElementById(id);if(!ctx)return;
+  const fields=[
+    {l:'Espressera',v:pdvs.map(p=>p.espressera?.estatus)},
+    {l:'Molino',v:pdvs.map(p=>p.molino?.estatus)},
+    {l:'Café Filtrado',v:pdvs.map(p=>p.cafe_filtrado?.estatus)},
+    {l:'Ref. Leche',v:pdvs.map(p=>p.refrigeradora?.leche)},
+    {l:'Ref. Bebidas',v:pdvs.map(p=>p.refrigeradora?.bebidas)},
+  ].map(f=>({l:f.l,avg:(vv=>vv.length?Math.round(vv.reduce((a,b)=>a+b,0)/vv.length*100):0)(f.v.filter(v=>v!==null&&v!==undefined))}));
+  CHARTS[id]=new Chart(ctx,{type:'bar',
+    data:{labels:fields.map(f=>f.l),datasets:[{
+      label:'Promedio %',data:fields.map(f=>f.avg),
+      backgroundColor:fields.map(f=>f.avg>=85?'rgba(5,150,105,.75)':f.avg>=60?'rgba(217,119,6,.75)':'rgba(220,38,38,.75)'),
+      borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'%'}}},
+      scales:{x:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(0,0,0,.04)'}},
+        y:{ticks:{font:{size:11}},grid:{display:false}}}}});
+}
+
+function setChip(cls,txt){const c=document.getElementById('chip');c.className='chip '+cls;c.textContent=txt;}
+
+/* ═══════════════════ ARRANQUE ══════════════════════════════ */
+useFallback();
+</script>
+</body>
+</html>
